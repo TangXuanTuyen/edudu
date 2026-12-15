@@ -93,6 +93,9 @@ main{padding:20px clamp(14px,3vw,36px) 120px;max-width:1100px;margin:0 auto}
 .qtile{border:0;border-radius:30px;padding:16px 20px 18px;text-align:left;cursor:pointer;background:linear-gradient(180deg,#fff,var(--bg) 60%);box-shadow:inset 0 -6px 0 rgba(0,0,0,.05),0 8px 0 rgba(120,95,210,.14);display:flex;flex-direction:column;gap:6px}
 .qtile svg{width:84px;height:84px}
 .qtile b{font-size:20px;line-height:1.2}
+.qtools{gap:6px 10px;margin-top:4px}.qtile .use{font-size:14px;font-weight:700;color:#1f7a4e}
+.quse{background:rgba(255,255,255,.75);border:2px dashed #d3c5ff;border-radius:22px;padding:10px 16px;margin:10px 0 14px;display:flex;flex-direction:column;gap:2px}.quse>.row{gap:4px 12px}
+.gchk{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;cursor:pointer}.gchk input{width:24px;height:24px;min-height:0;box-shadow:none;accent-color:#8467ee;flex:none}
 .qtile.add{background:rgba(255,255,255,.7);border:3px dashed #d3c5ff;box-shadow:none;align-items:center;justify-content:center;color:var(--lav2);font-weight:800;font-size:20px;min-height:180px}
 .qblock{border:0;border-radius:22px;padding:14px;background:#faf8ff;margin-bottom:12px;box-shadow:inset 0 -4px 0 #f0ebff}
 .ansgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
@@ -449,7 +452,7 @@ const KEY='vina-eduverse-v1';
 function defaults(){const c=mkClass('7A2 (lớp mẫu)',SAMPLE_NAMES);return{v:1,classes:[c],active:c.id,quizzes:[structuredClone(SAMPLE_QUIZ)],luck:{title:'Vòng quay may mắn',items:LUCK_DEFAULT.split('\n')},cards:CARD_DEFAULT.split('\n'),sound:true,hist:[]}}
 let S;
 try{const t=localStorage.getItem(KEY);S=t?Object.assign(defaults(),JSON.parse(t)):defaults()}catch(e){S=defaults()}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.cloudPush&&cloudPush()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.syncGames&&syncGames();window.cloudPush&&cloudPush()};
 const cls=()=>S.classes.find(c=>c.id===S.active)||S.classes[0];
 
 /* ---------- sound + confetti ---------- */
@@ -695,23 +698,27 @@ function quickPick(){const c=cls();if(!c||!c.students.length){toast('Chưa có l
 /* ---------- quiz ---------- */
 let qdraft=null;
 function renderQuiz(){const M=$('#quizMain');
- if(!qdraft){M.innerHTML=`<div class="page-h"><h1>Đố vui</h1><p class="muted">Chạm vào một bộ câu hỏi để chơi.</p></div><div class="qtiles">${S.quizzes.map((q,i)=>`<div class="qtile" style="--bg:${PAL[i%5]}" data-play="${q.id}" role="button" tabindex="0">${critSvg(i+2)}<b>${esc(q.title)}</b><span class="row" style="justify-content:space-between"><span class="muted">${q.qs.length} câu</span><button class="link" data-edit="${q.id}" type="button">Sửa</button></span></div>`).join('')}<button class="qtile add" id="newQuiz" type="button">+ Bộ câu hỏi mới</button></div>`;return}
- M.innerHTML=`<div class="card"><h2>${qdraft._new?'Bộ câu hỏi mới':'Sửa bộ câu hỏi'}</h2><label for="qTitle">Tên bộ câu hỏi</label><input id="qTitle" data-f="title" value="${esc(qdraft.title)}" placeholder="Ví dụ: Ôn tập Toán chương 1" style="margin-bottom:14px">
+ if(!qdraft){M.innerHTML=`<div class="page-h"><h1>Đố vui</h1><p class="muted">Chạm vào một bộ câu hỏi để chơi.</p><div class="row center qtools"><button class="link" id="qUp" type="button">Tải bộ câu hỏi lên (Excel)</button><button class="link" id="qTpl" type="button">Tải file mẫu</button></div></div><div class="qtiles">${S.quizzes.map((q,i)=>`<div class="qtile" style="--bg:${PAL[i%5]}" data-play="${q.id}" role="button" tabindex="0">${critSvg(i+2)}<b>${esc(q.title)}</b>${useTag(q.id)}<span class="row" style="justify-content:space-between"><span class="muted">${q.qs.length} câu</span><button class="link" data-edit="${q.id}" type="button">Sửa</button></span></div>`).join('')}<button class="qtile add" id="newQuiz" type="button">+ Bộ câu hỏi mới</button></div>`;return}
+ M.innerHTML=`<div class="card"><h2>${qdraft._new?'Bộ câu hỏi mới':'Sửa bộ câu hỏi'}</h2><label for="qTitle">Tên bộ câu hỏi</label><input id="qTitle" data-f="title" value="${esc(qdraft.title)}" placeholder="Ví dụ: Ôn tập Toán chương 1" style="margin-bottom:4px"><div class="quse"><b>Dùng cho trò chơi</b>${gameChecks(qdraft._use)}<span class="muted">Đố vui luôn có sẵn mọi bộ. Sửa bộ này thì trò chơi được chọn tự cập nhật theo.</span><div class="row"><button class="link" id="qRe" type="button">Nạp lại từ file Excel</button><button class="link" id="qExp" type="button">Tải bộ này về file Excel</button></div></div>
  ${qdraft.qs.map((q,i)=>`<div class="qblock"><div class="row" style="justify-content:space-between"><b>Câu ${i+1}</b><button class="link" data-delq="${i}" type="button">Xóa câu</button></div><textarea rows="2" data-i="${i}" data-f="q" aria-label="Nội dung câu ${i+1}" placeholder="Nhập câu hỏi">${esc(q.q)}</textarea>
  <div class="ansgrid">${q.a.map((a,j)=>`<label class="ansin"><input type="radio" name="c${i}" data-i="${i}" data-f="c" value="${j}" ${q.c===j?'checked':''} aria-label="Đáp án đúng ${'ABCD'[j]}"><input data-i="${i}" data-j="${j}" data-f="a" value="${esc(a)}" placeholder="Đáp án ${'ABCD'[j]}"></label>`).join('')}</div></div>`).join('')}
  <p class="muted" style="font-size:15px">Chọn chấm tròn ở đáp án đúng. Mỗi câu có 20 giây.</p><div class="row"><button class="btn mint" id="qSave" type="button">Lưu</button><button class="link" id="qAdd" type="button">+ Thêm câu</button><span style="flex:1"></span><button class="link" id="qCancel" type="button">Hủy</button>${qdraft._new?'':'<button class="link" id="qDel" type="button" style="color:var(--pink2)">Xóa bộ này</button>'}</div></div>`}
 const blankQ=()=>({q:'',a:['','','',''],c:0,t:20});
 $('#quizMain').addEventListener('input',e=>{const t=e.target,f=t.dataset.f;if(!f||!qdraft)return;if(f==='title'){qdraft.title=t.value;return}const q=qdraft.qs[+t.dataset.i];if(f==='a')q.a[+t.dataset.j]=t.value;else if(f==='c')q.c=+t.value;else q.q=t.value});
-$('#quizMain').addEventListener('change',e=>{const t=e.target;if(t.dataset.f==='c'&&qdraft)qdraft.qs[+t.dataset.i].c=+t.value});
+$('#quizMain').addEventListener('change',e=>{const t=e.target;if(t.dataset.use&&qdraft){qdraft._use[t.dataset.use]=t.checked;return}if(t.dataset.f==='c'&&qdraft)qdraft.qs[+t.dataset.i].c=+t.value});
 $('#quizMain').addEventListener('click',e=>{const t=e.target;
- if(t.closest('[data-edit]')){e.stopPropagation();qdraft=structuredClone(S.quizzes.find(x=>x.id===t.closest('[data-edit]').dataset.edit));renderQuiz();return}
+ if(t.closest('[data-edit]')){e.stopPropagation();qdraft=structuredClone(S.quizzes.find(x=>x.id===t.closest('[data-edit]').dataset.edit));qdraft._use=useOf(qdraft.id);renderQuiz();return}
+ if(t.closest('#qUp')){pickQFile(upload);return}
+ if(t.closest('#qTpl')){dlTemplate();return}
+ if(t.closest('#qRe')){pickQFile(r=>{if(!r.qs.length)return;qdraft.qs=r.qs;renderQuiz();say(`Đã nạp ${r.qs.length} câu từ file. Bấm Lưu nha!`,'wow')});return}
+ if(t.closest('#qExp')){exportQuiz(qdraft);return}
  const p=t.closest('[data-play]');if(p){setupPlay(p.dataset.play);return}
- if(t.closest('#newQuiz')){qdraft={_new:true,id:uid(),title:'',qs:[blankQ(),blankQ()]};renderQuiz();return}
+ if(t.closest('#newQuiz')){qdraft={_new:true,id:uid(),title:'',qs:[blankQ(),blankQ()],_use:{}};renderQuiz();return}
  const d=t.closest('[data-delq]');if(d){qdraft.qs.splice(+d.dataset.delq,1);if(!qdraft.qs.length)qdraft.qs.push(blankQ());renderQuiz();return}
  if(t.closest('#qAdd')){qdraft.qs.push(blankQ());renderQuiz();return}
  if(t.closest('#qCancel')){qdraft=null;renderQuiz();return}
- if(t.closest('#qDel')){ask('Xóa bộ câu hỏi này?',()=>{S.quizzes=S.quizzes.filter(q=>q.id!==qdraft.id);qdraft=null;save();renderQuiz()});return}
- if(t.closest('#qSave')){const qs=qdraft.qs.filter(q=>q.q.trim()&&q.a.filter(a=>a.trim()).length>=2);if(!qs.length){say('Cần ít nhất 1 câu có 2 đáp án nha!','sad');return}const out={id:qdraft.id,title:qdraft.title.trim()||'Bộ câu hỏi mới',qs};const k=S.quizzes.findIndex(q=>q.id===out.id);if(k>=0)S.quizzes[k]=out;else S.quizzes.unshift(out);qdraft=null;save();renderQuiz();say('Lưu xong rồi! Chơi thử thôi!','laugh')}});
+ if(t.closest('#qDel')){ask('Xóa bộ câu hỏi này?',()=>{S.quizzes=S.quizzes.filter(q=>q.id!==qdraft.id);setUse(qdraft.id,{});qdraft=null;save();renderQuiz()});return}
+ if(t.closest('#qSave')){const qs=qdraft.qs.filter(q=>q.q.trim()&&q.a.filter(a=>a.trim()).length>=2);if(!qs.length){say('Cần ít nhất 1 câu có 2 đáp án nha!','sad');return}const out={id:qdraft.id,title:qdraft.title.trim()||'Bộ câu hỏi mới',qs};const k=S.quizzes.findIndex(q=>q.id===out.id);if(k>=0)S.quizzes[k]=out;else S.quizzes.unshift(out);setUse(out.id,qdraft._use);qdraft=null;save();renderQuiz();say('Lưu xong rồi! Chơi thử thôi!','laugh')}});
 $('#quizMain').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.qtile[data-play]'))setupPlay(e.target.dataset.play)});
 const TEAMN=['Đội Mèo Hồng','Đội Gấu Mint','Đội Thỏ Xanh','Đội Gà Vàng'],TEAMC=['#ffc4dc','#a8f0d8','#a9dcff','#ffe69a'];
 function setupPlay(id){const q=S.quizzes.find(x=>x.id===id);if(!q)return;
@@ -739,6 +746,59 @@ stage.addEventListener('click',e=>{if(!P)return;const t=e.target;const a=t.close
  if(t.closest('#qAgain')){const p={...P,i:0,teams:P.teams.map(x=>({...x,s:0}))};clearInterval(PT);P=null;startPlay(p)}});
 function endPlay(){clearInterval(PT);tada();confetti();const r=[...P.teams].sort((a,b)=>b.s-a.s);const pod=r.length?[r[1],r[0],r[2]].filter(Boolean):[];
  stage.innerHTML=`<div class="qtop"><span></span><button class="x" id="qExit" type="button" aria-label="Thoát">×</button></div><div class="card result" style="max-width:720px;margin:0 auto;width:100%"><svg class="v float" viewBox="0 -12 200 215">${vina('star')}</svg><h1>Hoàn thành!</h1>${r.length?`<div class="name">${esc(r[0].n)} thắng!</div><div class="podium" style="margin-top:56px">${pod.map(t=>{const k=r.indexOf(t);return `<div style="--bg:${t.c};height:${[180,140,110][k]}px">${teamSvg(t)}<span style="font-size:26px">${k+1}</span>${esc(t.n)}<span>${t.s} điểm</span></div>`}).join('')}</div>`:'<p>Cả lớp đã trả lời hết các câu hỏi. Tuyệt vời!</p>'}<button class="btn blue big" id="qAgain" type="button">Chơi lại</button></div>`}
+
+/* ---------- bộ câu hỏi: tải lên Excel + tự dùng cho trò chơi ---------- */
+const GLINK={bear:'Gấu Con Săn Quà',xmas:'Christmas Run'};
+const useOf=id=>{const L=S.links||{},o={};for(const g in GLINK)o[g]=L[g]===id;return o};
+function setUse(id,u){S.links=S.links||{};for(const g in GLINK){if(u&&u[g])S.links[g]=id;else if(S.links[g]===id)S.links[g]=null}}
+const useTag=id=>{const n=Object.keys(GLINK).filter(g=>(S.links||{})[g]===id).map(g=>GLINK[g]);return n.length?`<span class="use">Dùng cho: ${n.join(', ')}</span>`:''};
+const gameChecks=u=>Object.keys(GLINK).map(g=>`<label class="gchk"><input type="checkbox" data-use="${g}" ${u&&u[g]?'checked':''}>${GLINK[g]}</label>`).join('');
+const qClean=q=>{const a=q.a.map(x=>String(x||'').trim()),ok=a[q.c];const w=a.filter((x,j)=>x&&j!==q.c);return{q:String(q.q||'').trim(),ok,w}};
+function gameData(g,quiz){const qs=quiz.qs.map(qClean).filter(x=>x.q&&x.ok&&x.w.length);
+ if(g==='bear')return qs.length?JSON.stringify(qs.map(x=>({q:x.q,a:[x.ok,...x.w].slice(0,4),c:0}))):null;
+ const L=qs.filter(x=>new Set([x.ok,...x.w]).size>=3).map(x=>[x.q,x.ok,...x.w.slice(0,2)].map(s=>s.replace(/\|/g,'/').replace(/\s+/g,' ')).join(' | '));
+ return L.length?'# Bộ câu hỏi: '+quiz.title.replace(/\s+/g,' ')+'\n'+L.join('\n'):null}
+function putGame(g,d){try{if(g==='bear'){d?localStorage.setItem('gift2011_qs',d):localStorage.removeItem('gift2011_qs');return}
+ const c=JSON.parse(localStorage.getItem('xmasrun')||'{}');if(d){c.q=d;c.v=3}else delete c.q;localStorage.setItem('xmasrun',JSON.stringify(c))}catch(e){}}
+// Ghi bộ câu hỏi được chọn vào từng trò chơi. Chỉ ghi khi bộ gốc đổi, để trò chơi mở ra lần sau là có câu mới.
+window.syncGames=function(){let ap={};try{ap=JSON.parse(localStorage.getItem('eduedu-game-links')||'{}')}catch(e){}const now={},L=S.links||{};
+ for(const g in GLINK){const q=L[g]&&S.quizzes.find(x=>x.id===L[g]);const d=q&&gameData(g,q);
+  if(d){now[g]=q.id+':'+d.length+':'+[...d].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7);if(ap[g]!==now[g])putGame(g,d)}else if(ap[g])putGame(g,null)}
+ try{localStorage.setItem('eduedu-game-links',JSON.stringify(now))}catch(e){}};
+const XLSX_URL='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';let _xl=null;
+function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);return _xl||(_xl=new Promise((ok,no)=>{const s=document.createElement('script');s.src=XLSX_URL;s.onload=()=>ok(window.XLSX);s.onerror=()=>{_xl=null;no(new Error('xlsx'))};document.head.appendChild(s)}))}
+function dlFile(href,name){const a=document.createElement('a');a.href=href;a.download=name;document.body.append(a);a.click();setTimeout(()=>{a.remove();href.startsWith('blob:')&&URL.revokeObjectURL(href)},800)}
+function dlTemplate(){dlFile('mau-cau-hoi.xlsx','mau-cau-hoi.xlsx');say('Điền câu hỏi vào file mẫu, cột B là đáp án đúng. Xong thì bấm Tải bộ câu hỏi lên nha!','wink',6000)}
+function csvRows(t){const rows=[];for(const line of t.split(/\r?\n/)){if(!line.trim())continue;const d=line.includes('\t')?'\t':line.includes(';')?';':line.includes('|')?'|':',';const r=[];let cur='',q=false;
+ for(let i=0;i<line.length;i++){const ch=line[i];if(q){if(ch==='"'&&line[i+1]==='"'){cur+='"';i++}else if(ch==='"')q=false;else cur+=ch}else if(ch==='"')q=true;else if(ch===d){r.push(cur);cur=''}else cur+=ch}r.push(cur);rows.push(r)}return rows}
+function rowsToQs(rows){const qs=[];let bad=0;
+ rows.forEach((r,i)=>{const c=r.map(x=>String(x??'').trim());if(!c.some(Boolean)||c[0][0]==='#')return;
+  if(i<3&&/^(câu hỏi|cau hoi|question|stt)/i.test(c[0]))return;
+  const q=c[0],ok=c[1],w=c.slice(2,5).filter(Boolean);if(!q||!ok||!w.length){bad++;return}
+  const a=shuffle([ok,...w]);qs.push({q,a:[...a,'','',''].slice(0,4),c:a.indexOf(ok),t:20})});return{qs,bad}}
+let qFile=null;
+function pickQFile(cb){if(!qFile){qFile=document.createElement('input');qFile.type='file';qFile.accept='.xlsx,.xls,.csv,.txt';qFile.hidden=true;document.body.append(qFile)}
+ qFile.value='';qFile.onchange=async()=>{const f=qFile.files[0];if(!f)return;const name=f.name.replace(/\.[^.]+$/,'');let rows;
+  try{if(/\.(xlsx|xls)$/i.test(f.name)){const X=await loadXLSX();const wb=X.read(await f.arrayBuffer(),{type:'array'});rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false})}
+   else rows=csvRows(await f.text())}
+  catch(e){say('Chưa đọc được file Excel (cần có mạng). Thầy cô thử lại, hoặc lưu file thành .csv rồi tải lên nha.','sad',6000);return}
+  const r=rowsToQs(rows);r.name=name;if(!r.qs.length){say('Không thấy câu hỏi nào. Cột A là câu hỏi, cột B là đáp án đúng, cột C, D là đáp án sai nha.','sad',6000);return}cb(r)};
+ qFile.click()}
+const sameTitle=t=>S.quizzes.find(q=>q.title.trim().toLowerCase()===t.trim().toLowerCase());
+function upload(r){const note=()=>{const ex=sameTitle($('#upTitle').value);$('#upNote').textContent=ex?'Đã có bộ cùng tên. Bộ đó sẽ được thay bằng file mới, và các trò chơi đang dùng bộ đó cũng tự cập nhật theo.':''};
+ openModal(`<h2>Tải bộ câu hỏi lên</h2><p class="muted" style="margin-top:0">Đọc được <b>${r.qs.length} câu hỏi</b>${r.bad?`, bỏ qua ${r.bad} dòng thiếu đáp án`:''}.</p><label for="upTitle">Tên bộ câu hỏi</label><input id="upTitle" value="${esc(r.name)}"><p class="muted" id="upNote" style="font-size:15px;margin:6px 0 0"></p>
+ <p style="font-weight:800;margin:12px 0 0">Dùng luôn cho trò chơi</p>${gameChecks({bear:1,xmas:1})}<p class="muted" style="font-size:15px;margin:0">Đố vui luôn có sẵn mọi bộ câu hỏi.</p>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="link" data-close type="button">Hủy</button><button class="btn mint" id="upGo" type="button">Lưu bộ câu hỏi</button></div>`);
+ $('#upTitle').oninput=note;note();
+ $('#upGo').onclick=()=>{const title=$('#upTitle').value.trim()||r.name||'Bộ câu hỏi mới',ex=sameTitle(title),u={};$$('[data-use]',mbox).forEach(c=>u[c.dataset.use]=c.checked);
+  const out={id:ex?ex.id:uid(),title,qs:r.qs};if(ex)S.quizzes[S.quizzes.indexOf(ex)]=out;else S.quizzes.unshift(out);setUse(out.id,u);closeModal();save();renderQuiz();
+  const g=Object.keys(GLINK).filter(k=>u[k]).map(k=>GLINK[k]);tada();say(`Đã lưu ${r.qs.length} câu!${g.length?' '+g.join(' và ')+' sẽ dùng bộ này.':''}`,'laugh',5000)}}
+async function exportQuiz(q){const rows=[['Câu hỏi','Đáp án đúng','Đáp án sai 1','Đáp án sai 2','Đáp án sai 3 (không bắt buộc)'],...q.qs.map(qClean).filter(x=>x.q).map(x=>[x.q,x.ok||'',...x.w.slice(0,3)])];
+ const name=(q.title.trim()||'bo-cau-hoi').replace(/[\\/:*?"<>|]/g,'-');
+ try{const X=await loadXLSX();const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:52},{wch:22},{wch:20},{wch:20},{wch:26}];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Cau hoi');
+  dlFile(URL.createObjectURL(new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),name+'.xlsx')}
+ catch(e){dlFile(URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),name+'.csv')}}
+syncGames();
 
 /* ---------- luck wheel ---------- */
 const lw=makeWheel($('#luckCanvas'));
@@ -844,7 +904,7 @@ const FIREBASE_CONFIG={apiKey:"AIzaSyDgGQAUPdyVzqnu_jb8gKh5ktT_5iq1RYc",authDoma
  const lib=n=>load(`https://www.gstatic.com/firebasejs/${V}/firebase-${n}-compat.js`).catch(()=>load(`https://cdn.jsdelivr.net/npm/firebase@${V}/firebase-${n}-compat.js`));
  const pack=()=>{const game={};GAME_KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)game[k]=v}catch(e){}});return{data:JSON.stringify(S),game:JSON.stringify(game),updated:Date.now()}};
  const unpack=d=>{const n=JSON.parse(d.data);if(!Array.isArray(n.classes))throw 0;S=Object.assign(defaults(),n);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-  try{const g=JSON.parse(d.game||'{}');for(const k in g)if(GAME_KEYS.includes(k))localStorage.setItem(k,g[k])}catch(e){}fillClassSel();refresh()};
+  try{const g=JSON.parse(d.game||'{}');for(const k in g)if(GAME_KEYS.includes(k))localStorage.setItem(k,g[k])}catch(e){}syncGames();fillClassSel();refresh()};
  const paint=()=>{btn.classList.toggle('on',!!user);if(!user){btn.innerHTML=userIcon;btn.title='Đăng nhập';return}
   btn.title=user.displayName||user.email||'';btn.innerHTML=user.photoURL?`<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">`:esc(((user.displayName||user.email||'?').trim().split(/\s+/).pop()[0]||'?').toUpperCase())};
  window.cloudPush=()=>{if(!user||!ready||pulling)return;clearTimeout(timer);timer=setTimeout(()=>ref.set(pack()).then(()=>{lastSync=Date.now()}).catch(()=>toast('Chưa lưu lên mạng được, sẽ thử lại')),1500)};
