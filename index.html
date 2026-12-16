@@ -163,6 +163,12 @@ body.home .buddy{display:none}
 #credit b{font-size:clamp(13px,1.9vw,19px);letter-spacing:1px;color:#ffe27a}
 @media(max-width:600px){#credit{height:auto;min-height:42px;flex-wrap:wrap;gap:0 12px;padding:4px 8px;line-height:1.35}#credit b{flex-basis:100%;text-align:center}.buddy{bottom:58px!important}}
 .buddy{bottom:46px!important}.toast{bottom:60px!important}.stage{padding-bottom:56px!important}#scene svg{bottom:42px!important}
+#credit{overflow:visible;transition:transform .35s ease}
+#creditTab{position:absolute;left:50%;top:-20px;transform:translateX(-50%);width:54px;height:21px;border:0;padding:0;border-radius:12px 12px 0 0;background:#8a68e6;color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 -2px 0 #b79cf2;z-index:1}
+#creditTab svg{width:18px;height:18px;transition:transform .35s}
+body.credit-off #credit{transform:translateY(100%)}body.credit-off #creditTab svg{transform:rotate(180deg)}
+body.credit-off main{margin-bottom:22px}body.credit-off .buddy{bottom:26px!important}body.credit-off .toast{bottom:40px!important}body.credit-off .stage{padding-bottom:36px!important}body.credit-off #scene svg{bottom:0!important}
+#musicBtn.off{opacity:.55}#musicBtn .slash{display:none}#musicBtn.off .slash{display:inline}#musicBtn.on svg{animation:mnote 2.4s ease-in-out infinite}@keyframes mnote{50%{transform:rotate(-8deg) scale(1.08)}}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;height:100%}
 .empty{text-align:center;padding:20px;color:var(--soft)}
 @media(max-width:600px){.qans,.ansgrid{grid-template-columns:minmax(0,1fr)}.brand b{display:none}.stagevina{display:none}}
@@ -367,6 +373,7 @@ body.noel .page-h p{display:table;margin:4px auto 0;background:rgba(20,35,110,.4
  <select id="classSel" aria-label="Lớp đang dạy"></select>
  <button class="gear acct" id="acctBtn" type="button" aria-label="Tài khoản" hidden></button>
  <div id="lights" aria-hidden="true"></div>
+ <button class="gear" id="musicBtn" type="button" aria-label="Bật/tắt nhạc nền" title="Nhạc nền"><svg viewBox="0 0 24 24" fill="none" stroke="#7a71a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="slash" d="M3 3l18 18" stroke="#e0526b"/></svg></button>
  <button class="gear" id="gearBtn" type="button" aria-label="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="#7a71a3" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
 </header>
 
@@ -425,7 +432,7 @@ body.noel .page-h p{display:table;margin:4px auto 0;background:rgba(20,35,110,.4
 </main>
 
 <div class="buddy" aria-live="polite"><div class="say" id="buddySay"></div><svg viewBox="0 -12 200 215" id="buddyVina" role="img" aria-label="Vina"></svg></div>
-<footer id="credit"><b>EDUEDU</b><span>Giáo viên: Tăng Thị Xuân Tuyền</span><span>SĐT: 0964.022.270</span></footer>
+<footer id="credit"><button id="creditTab" type="button" aria-label="Ẩn/hiện thanh thông tin" title="Ẩn/hiện"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><b>EDUEDU</b><span>Giáo viên: Tăng Thị Xuân Tuyền</span><span>SĐT: 0964.022.270</span></footer>
 <div class="gamebox" id="gamebox"><a class="btn ghost gback" href="#games">‹ Trò chơi</a></div>
 <div class="stage" id="stage"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
@@ -669,6 +676,17 @@ function ask(msg,yes){openModal(`<div class="result"><svg class="v" viewBox="0 -
 function fillClassSel(){$('#classSel').innerHTML=S.classes.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')||'<option value="">Chưa có lớp</option>';$('#classSel').value=S.active||''}
 $('#classSel').onchange=e=>{S.active=e.target.value;save();refresh();say('Đã đổi sang lớp '+cls().name,'wink',2000)};
 const shortName=n=>n.trim().split(/\s+/).slice(-2).join(' ');
+/* ---------- background music + hideable credit bar ---------- */
+const BGM=new Audio('music/noel-nhac-nen.mp3');BGM.loop=true;BGM.volume=.35;BGM.preload='none';
+let musicOn=localStorage.getItem('eduedu-music')!=='off',musicGest=false;
+function musicSync(){const b=$('#musicBtn');if(b){b.classList.toggle('off',!musicOn);b.classList.toggle('on',musicOn&&musicGest);b.setAttribute('aria-pressed',musicOn)}
+ if(musicOn&&musicGest&&!document.hidden&&!document.body.classList.contains('gaming'))BGM.play().catch(()=>{});else BGM.pause()}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,function g(){musicGest=true;document.removeEventListener('pointerdown',g);document.removeEventListener('keydown',g);musicSync()}));
+document.addEventListener('visibilitychange',musicSync);
+$('#musicBtn').onclick=()=>{musicOn=!musicOn;musicGest=true;localStorage.setItem('eduedu-music',musicOn?'on':'off');musicSync();toast(musicOn?'🎵 Đã bật nhạc nền':'🔇 Đã tắt nhạc nền')};
+musicSync();
+if(localStorage.getItem('eduedu-credit')==='hide')document.body.classList.add('credit-off');
+$('#creditTab').onclick=()=>{const off=document.body.classList.toggle('credit-off');localStorage.setItem('eduedu-credit',off?'hide':'show')};
 $('#gearBtn').onclick=()=>{openModal(`<h2>Cài đặt</h2><label class="row" style="font-weight:700;min-height:48px;cursor:pointer"><input type="checkbox" id="sndChk" ${S.sound?'checked':''} style="width:24px;height:24px;min-height:0;box-shadow:none;accent-color:#8467ee"> Âm thanh</label><label class="row" style="font-weight:700;min-height:48px;cursor:pointer"><input type="checkbox" id="noelChk" ${NOEL?'checked':''} style="width:24px;height:24px;min-height:0;box-shadow:none;accent-color:#8467ee"> Giao diện Noel ❄</label>
  <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn mint" data-close type="button">Xong</button></div>`);
  $('#sndChk').onchange=e=>{S.sound=e.target.checked;save();tone()};
@@ -910,7 +928,7 @@ $('#v-score').addEventListener('click',e=>{const t=e.target;const n=t.closest('[
 const VIEWS={home:()=>{},bear:()=>{},xmas:()=>{},games:()=>say('Thầy/cô nhớ nhấn vào Bộ câu hỏi để tải câu hỏi và chọn chế độ chơi nhé!','wink',7000),more:()=>{},stars:renderStars,dice:renderDice,score:renderScore,picker:renderPicker,quiz:renderQuiz,qbank:renderQuiz,wheel:renderLuck,cards:renderCards,groups:renderGroups,timer:drawTimer,classes:renderClasses};
 function refresh(){VIEWS[cur]()}
 const PARENT={bear:'games',xmas:'games',quiz:'games',qbank:'games',wheel:'games',cards:'games',classes:'more',stars:'more',dice:'more',score:'more'};
-function bearBox(on){const g=$('#gamebox');let f=g.querySelector('iframe');if(on){if(!f){f=document.createElement('iframe');const gb=cur==='xmas'?['Christmas Run','christmas-run.html?embed=1']:['Gấu Con Săn Quà','gau-con-san-qua.html'];f.title=gb[0];f.allow='camera; fullscreen; autoplay';f.setAttribute('allowfullscreen','');f.src=gb[1];f.onload=()=>{try{f.focus()}catch(e){}};g.prepend(f)}g.classList.add('on');g.classList.toggle('noback',cur==='xmas');document.body.classList.add('gaming');document.body.style.overflow='hidden'}else if(f||g.classList.contains('on')){if(f)f.remove();g.classList.remove('on');document.body.classList.remove('gaming');document.body.style.overflow=''}}
+function bearBox(on){const g=$('#gamebox');let f=g.querySelector('iframe');if(on){if(!f){f=document.createElement('iframe');const gb=cur==='xmas'?['Christmas Run','christmas-run.html?embed=1']:['Gấu Con Săn Quà','gau-con-san-qua.html'];f.title=gb[0];f.allow='camera; fullscreen; autoplay';f.setAttribute('allowfullscreen','');f.src=gb[1];f.onload=()=>{try{f.focus()}catch(e){}};g.prepend(f)}g.classList.add('on');g.classList.toggle('noback',cur==='xmas');document.body.classList.add('gaming');document.body.style.overflow='hidden'}else if(f||g.classList.contains('on')){if(f)f.remove();g.classList.remove('on');document.body.classList.remove('gaming');document.body.style.overflow=''}musicSync()}
 window.addEventListener('message',e=>{if(e.data==='eduedu:back')location.hash='#games'});
 let lastOk='home';
 function route(){let h=location.hash.slice(1);if(LOCKS.includes(h)&&!isOpen()){const want=h;h=LOCKS.includes(lastOk)?'home':lastOk;history.replaceState(null,'',h==='home'?location.pathname+location.search:'#'+h);setTimeout(()=>askUnlock(want),0)}cur=VIEWS[h]?h:'home';lastOk=cur;bearBox(cur==='bear'||cur==='xmas');$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+(cur==='qbank'?'quiz':cur)));document.body.classList.toggle('home',cur==='home');$('#top').classList.toggle('sub',cur!=='home');$('.back').href='#'+(PARENT[cur]||'home');$('.back').textContent='‹ '+({games:'Trò chơi',more:'Mở rộng'}[PARENT[cur]]||'Về nhà');if(cur==='classes'&&!isOpen()){$('.back').href='#picker';$('.back').textContent='‹ Gọi tên'}$('#classSel').style.display=['picker','groups','stars'].includes(cur)&&S.classes.length?'':'none';
