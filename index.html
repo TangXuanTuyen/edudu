@@ -653,10 +653,16 @@ function sha256(str){const K=[],H=[];let n=2,c=0;const fr=x=>(x-Math.floor(x))*4
  [A,B,C,D,E,F,G,Hh].forEach((v,i)=>H[i]=(H[i]+v)|0)}return H.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')}
 const LOCK_SVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 21v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#8a5a12" stroke-width="5" stroke-linecap="round"/><rect x="9" y="20" width="30" height="22" rx="7" fill="#e8384f"/><rect x="9" y="20" width="30" height="8" rx="4" fill="#ff7088"/><circle cx="24" cy="31" r="3.6" fill="#fff"/><path d="M24 33v4" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
 const lockTag=id=>LOCKS.includes(id)&&!isOpen()?`<span class="lockb" title="Cần mật khẩu">${LOCK_SVG}</span>`:'';
-function askUnlock(target){openModal(`<form class="unlock" id="unlockF" autocomplete="off"><div class="box-in"><svg class="v" viewBox="0 -12 200 215" id="ulVina">${vina('think')}</svg><h2>Mục này đang khóa</h2><p class="muted" style="margin:0">Nhập mật khẩu để mở khóa.</p><input type="password" id="ulPass" placeholder="Mật khẩu" aria-label="Mật khẩu"><p class="err" id="ulErr"></p><div class="row center"><button class="btn ghost" data-close type="button">Thôi</button><button class="btn pink" type="submit">Mở khóa</button></div></div></form>`);
+function askUnlock(target,h2='Mục này đang khóa',msg='Nhập mật khẩu để mở khóa.'){openModal(`<form class="unlock" id="unlockF" autocomplete="off"><div class="box-in"><svg class="v" viewBox="0 -12 200 215" id="ulVina">${vina(typeof target==='function'?'wow':'think')}</svg><h2>${h2}</h2><p class="muted" style="margin:0">${msg}</p><input type="password" id="ulPass" placeholder="Mật khẩu" aria-label="Mật khẩu"><p class="err" id="ulErr"></p><div class="row center"><button class="btn ghost" data-close type="button">Thôi</button><button class="btn pink" type="submit">Mở khóa</button></div></div></form>`);
  const inp=$('#ulPass');setTimeout(()=>inp.focus(),50);
- $('#unlockF').onsubmit=e=>{e.preventDefault();if(sha256('eduedu:'+inp.value)===LOCK_HASH){try{localStorage.setItem(LOCK_KEY,LOCK_HASH)}catch(e){}$$('.lockb').forEach(x=>x.remove());$$('.spot.locked').forEach(x=>x.classList.remove('locked'));closeModal();location.hash='#'+target;setTimeout(()=>say('Đã mở khóa rồi nhé!','love',3000),200)}
+ $('#unlockF').onsubmit=e=>{e.preventDefault();if(sha256('eduedu:'+inp.value)===LOCK_HASH){try{localStorage.setItem(LOCK_KEY,LOCK_HASH)}catch(e){}$$('.lockb').forEach(x=>x.remove());$$('.spot.locked').forEach(x=>x.classList.remove('locked'));closeModal();if(typeof target==='function')target();else location.hash='#'+target;setTimeout(()=>say('Đã mở khóa rồi nhé!','love',3000),200)}
   else{const f=$('#unlockF');f.classList.remove('bad');void f.offsetWidth;f.classList.add('bad');$('#ulErr').textContent='Mật khẩu chưa đúng, thử lại nhé!';$('#ulVina').innerHTML=vina('sad');inp.select()}}}
+/* giới hạn mỗi tài khoản: 2 danh sách lớp, 3 bộ câu hỏi (không tính lớp/bộ mẫu); mở thêm bằng cùng mật khẩu */
+const LIMIT={classes:2,quizzes:3};
+const ownCount=k=>k==='classes'?S.classes.filter(c=>!/\(lớp mẫu\)\s*$/.test(c.name)).length:S.quizzes.filter(q=>q.id!=='sample').length;
+function withRoom(k,go){if(isOpen()||ownCount(k)<LIMIT[k])return go();
+ const w=k==='classes'?['danh sách lớp','thêm lớp mới']:['bộ câu hỏi','thêm bộ câu hỏi mới'];
+ askUnlock(go,'Đã đủ '+LIMIT[k]+' '+w[0]+' rồi!',`Mỗi tài khoản được tạo ${LIMIT[k]} ${w[0]} miễn phí. Muốn ${w[1]}, thầy cô xóa bớt ${w[0]} cũ, hoặc nhập mật khẩu nhé.`)}
 const tile=([id,n,d])=>NOEL&&NIMG[id]?`<a class="spot${lockTag(id)?' locked':''}" href="#${id}" style="--bg:${TILEC[id][0]};--sh:${TILEC[id][1]};--bg2:${TILEC[id][2]||TILEC[id][0]};--orn:${ORN[id]||'#a9d4ff'}"><img class="art" src="img/noel-${id}.webp" alt="" loading="eager">${lockTag(id)}<b>${n}</b>${d?`<small>${d}</small>`:''}</a>`:`<a class="spot${lockTag(id)?' locked':''}" href="#${id}" style="--bg:${TILEC[id][0]};--sh:${TILEC[id][1]};--bg2:${TILEC[id][2]||TILEC[id][0]};--orn:${ORN[id]||'#a9d4ff'}"><svg viewBox="0 0 200 180" aria-hidden="true">${NOEL?ART[id]().replace(/#ff9ec3/g,'#f0566c').replace(/#ffb8d2/g,'#ff8d9c'):ART[id]()}${NOEL&&NDECO[id]?NDECO[id]():''}${NOEL?'<path d="M18 14q1.5 6 7 7-5.5 1-7 7-1.5-6-7-7 5.5-1 7-7ZM184 60q1 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5ZM30 96q1 4 4 4-3 1-4 4-1-3-4-4 3 0 4-4Z" fill="#fff" opacity=".9"/>':''}</svg>${lockTag(id)}<b>${n}</b>${d?`<small>${d}</small>`:''}</a>`;
 $('#gamesMap').innerHTML=[['qbank','Bộ câu hỏi','Tải lên, sửa câu hỏi cho trò chơi'],['quiz','Đố vui','Gameshow trắc nghiệm theo đội'],['wheel','Vòng quay','Thử thách và phần thưởng'],['cards','Lật thẻ','Chọn số, lật thẻ bí ẩn'],['bear','Gấu Con Săn Quà','Hứng quà, trả lời câu hỏi'],['xmas','Christmas Run','Đua 3 làn, chọn đáp án A/B/C']].map(tile).join('');
 $('#moreMap').innerHTML=[['classes','Danh sách lớp','Thêm, sửa lớp và học sinh'],['stars','Bảng vàng','Bạn nào nhiều sao nhất'],['dice','Xúc xắc','Tung 1 đến 3 viên'],['score','Bảng điểm','Tính điểm thi đua các đội']].map(tile).join('');
@@ -759,7 +765,7 @@ $('#quizMain').addEventListener('click',e=>{const t=e.target;
  if(t.closest('#qRe')){pickQFile(r=>{if(!r.qs.length)return;qdraft.qs=r.qs;renderQuiz();say(`Đã nạp ${r.qs.length} câu từ file. Bấm Lưu nha!`,'wow')});return}
  if(t.closest('#qExp')){exportQuiz(qdraft);return}
  const p=t.closest('[data-play]');if(p){setupPlay(p.dataset.play);return}
- if(t.closest('#newQuiz')){qdraft={_new:true,id:uid(),title:'',qs:[blankQ(),blankQ()],_use:{}};renderQuiz();return}
+ if(t.closest('#newQuiz')){withRoom('quizzes',()=>{qdraft={_new:true,id:uid(),title:'',qs:[blankQ(),blankQ()],_use:{}};renderQuiz()});return}
  const d=t.closest('[data-delq]');if(d){qdraft.qs.splice(+d.dataset.delq,1);if(!qdraft.qs.length)qdraft.qs.push(blankQ());renderQuiz();return}
  if(t.closest('#qAdd')){qdraft.qs.push(blankQ());renderQuiz();return}
  if(t.closest('#qCancel')){qdraft=null;renderQuiz();return}
@@ -837,8 +843,9 @@ function upload(r){const note=()=>{const ex=sameTitle($('#upTitle').value);$('#u
  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="link" data-close type="button">Hủy</button><button class="btn mint" id="upGo" type="button">Lưu bộ câu hỏi</button></div>`);
  $('#upTitle').oninput=note;note();
  $('#upGo').onclick=()=>{const title=$('#upTitle').value.trim()||r.name||'Bộ câu hỏi mới',ex=sameTitle(title),u={};$$('[data-use]',mbox).forEach(c=>u[c.dataset.use]=c.checked);
-  const out={id:ex?ex.id:uid(),title,qs:r.qs};if(ex)S.quizzes[S.quizzes.indexOf(ex)]=out;else S.quizzes.unshift(out);setUse(out.id,u);closeModal();save();renderQuiz();
-  const g=Object.keys(GLINK).filter(k=>u[k]).map(k=>GLINK[k]);tada();say(`Đã lưu ${r.qs.length} câu!${g.length?' '+g.join(' và ')+' sẽ dùng bộ này.':''}`,'laugh',5000)}}
+  const fin=()=>{const out={id:ex?ex.id:uid(),title,qs:r.qs};if(ex)S.quizzes[S.quizzes.indexOf(ex)]=out;else S.quizzes.unshift(out);setUse(out.id,u);closeModal();save();renderQuiz();
+  const g=Object.keys(GLINK).filter(k=>u[k]).map(k=>GLINK[k]);tada();say(`Đã lưu ${r.qs.length} câu!${g.length?' '+g.join(' và ')+' sẽ dùng bộ này.':''}`,'laugh',5000)};
+  if(ex)fin();else{closeModal();withRoom('quizzes',fin)}}}
 async function exportQuiz(q){const rows=[['Câu hỏi','Đáp án đúng','Đáp án sai 1','Đáp án sai 2','Đáp án sai 3 (không bắt buộc)'],...q.qs.map(qClean).filter(x=>x.q).map(x=>[x.q,x.ok||'',...x.w.slice(0,3)])];
  const name=(q.title.trim()||'bo-cau-hoi').replace(/[\\/:*?"<>|]/g,'-');
  try{const X=await loadXLSX();const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:52},{wch:22},{wch:20},{wch:20},{wch:26}];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Cau hoi');
@@ -894,7 +901,7 @@ function renderClasses(){const c=cls();
  D.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2 style="margin:0">${esc(c.name)}</h2><span class="muted">${c.students.length} học sinh · chạm vào tên để khen ★</span></div><button class="link" id="cEdit" type="button">Sửa danh sách</button></div><div class="students">${c.students.map((s,i)=>`<button class="stu" data-star="${s.id}" type="button">${critSvg(i)}<span class="nm">${esc(s.n)}</span><span class="st">${s.s?'★'+s.s:''}</span></button>`).join('')}</div>`}
 $('#v-classes').addEventListener('click',e=>{const t=e.target;
  const s=t.closest('[data-sel]');if(s){S.active=s.dataset.sel;editing=null;save();fillClassSel();renderClasses();return}
- if(t.closest('#newClass')){editing={id:null,name:'',names:''};renderClasses();return}
+ if(t.closest('#newClass')){withRoom('classes',()=>{editing={id:null,name:'',names:''};renderClasses()});return}
  if(t.closest('#cEdit')){const c=cls();editing={id:c.id,name:c.name,names:c.students.map(s=>s.n).join('\n')};renderClasses();return}
  if(t.closest('#cCancel')){editing=null;renderClasses();return}
  if(t.closest('#cDel')){const id=editing.id;ask('Xóa lớp này?',()=>{S.classes=S.classes.filter(x=>x.id!==id);S.active=S.classes[0]?.id||null;editing=null;save();fillClassSel();renderClasses()});return}
