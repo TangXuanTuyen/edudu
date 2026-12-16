@@ -723,12 +723,14 @@ function showStudent(c,s,next){openModal(`<div class="result"><svg class="v floa
 function markPicked(c,s){if(!c.picked.includes(s.id))c.picked.push(s.id);S.hist=[shortName(s.n),...(S.hist||[])].slice(0,20);save()}
 $('#pickSpin').onclick=()=>{const c=cls();if(!c||!c.students.length){say('Thầy cô thêm lớp trước nhé!','sad');return}if(pw.spinning)return;const p=pool(c),t=rnd(p.length);say('Ai đây ta...','think',5000);pw.spin(t,()=>{markPicked(c,p[t]);tada();confetti();setMood('star');showStudent(c,p[t],true)})};
 /* ---------- picker: chế độ Đua tuần lộc (santa-race.js) ---------- */
-let pickMode='wheel',raceGame=null;try{pickMode=localStorage.getItem('vina-pickmode')==='race'?'race':'wheel'}catch(e){}
+let pickMode='wheel',raceGame=null,raceLast=null;try{pickMode=localStorage.getItem('vina-pickmode')==='race'?'race':'wheel'}catch(e){}
 function racePool(){const c=cls();if(!c)return[];let p=pool(c);if(!p.length&&c.students.length){c.picked=[];save();p=pool(c)}return p.map(s=>s.n)}
 function raceUp(){if(raceGame||typeof SantaRace==='undefined')return;
- raceGame=SantaRace.mount('#raceBox',{height:'100%',lang:'vi',hideList:true,
+ raceGame=SantaRace.mount('#raceBox',{height:'100%',lang:'vi',hideList:true,bgImage:'bg-village.jpg',sleighImage:'santa-sleigh.png',
   getPool:racePool,getTotal:()=>{const c=cls();return c?c.students.length:0},isMuted:()=>!S.sound,
-  onWinner:({index})=>{const c=cls(),p=c?pool(c):[],st=p[index];if(!st)return;markPicked(c,st);tada();setMood('star');showStudent(c,st,true)}})}
+  onWinner:({index})=>{const c=cls(),p=c?pool(c):[],st=p[index];if(!st)return;raceLast=st;markPicked(c,st);tada();setMood('star')},
+  onNext:()=>{if(cur==='picker')renderPicker()},
+  onPraise:()=>{const st=raceLast;if(!st)return;st.s++;save();tone(1046,.15,'triangle')}})}
 function pickSync(){const v=document.getElementById('v-picker');v.classList.toggle('race',pickMode==='race');
  document.querySelectorAll('#pickMode .pill').forEach(b=>b.classList.toggle('on',b.dataset.pm===pickMode));
  if(pickMode==='race'){raceUp();raceGame&&raceGame.refresh()}else pw.draw()}
