@@ -2,3 +2,18 @@
 [build]
   publish = "."
   command = ""
+
+[[headers]]
+  for = "/vendor/mediapipe/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/vendor/mediapipe/wasm/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
+
+[[headers]]
+  for = "/vendor/mediapipe/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
